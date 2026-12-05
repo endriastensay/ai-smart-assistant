@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Agent Assistant</title>
+    <style>
+        body { font-family: system-ui, sans-serif; background: #f4f6f8; margin: 0; display: flex; justify-content: center; height: 100vh; }
+        .chat-container { width: 100%; max-width: 700px; background: white; display: flex; flex-direction: column; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .header { background: #1a73e8; color: white; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; }
+        .header h2 { margin: 0; font-size: 1.2rem; }
+        .reset-btn { background: rgba(255,255,255,0.2); border: none; color: white; padding: 6px 12px; border-radius: 6px; cursor: pointer; }
+        .messages { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+        .msg { max-width: 80%; padding: 12px 16px; border-radius: 12px; line-height: 1.4; white-space: pre-wrap; }
+        .user { align-self: flex-end; background: #1a73e8; color: white; }
+        .agent { align-self: flex-start; background: #e9ecef; color: #212529; }
+        .input-area { display: flex; padding: 15px; border-top: 1px solid #ddd; gap: 10px; }
+        input { flex: 1; padding: 12px; border: 1px solid #ccc; border-radius: 8px; font-size: 1rem; }
+        button.send-btn { background: #1a73e8; color: white; border: none; padding: 0 20px; border-radius: 8px; font-size: 1rem; cursor: pointer; }
+        button:disabled { opacity: 0.6; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="header">
+            <h2>AI Agent Workspace</h2>
+            <button class="reset-btn" onclick="resetChat()">New Chat</button>
+        </div>
+        <div class="messages" id="messages">
+            <div class="msg agent">Hello! I can check the time, calculate math, and manage your notes. How can I help?</div>
+        </div>
+        <div class="input-area">
+            <input type="text" id="userInput" placeholder="Ask your agent to do something..." onkeypress="if(event.key==='Enter') sendMessage()">
+            <button class="send-btn" id="sendBtn" onclick="sendMessage()">Send</button>
+        </div>
+    </div>
+
+    <script>
+        const messagesDiv = document.getElementById("messages");
+        const inputField = document.getElementById("userInput");
+        const sendBtn = document.getElementById("sendBtn");
+
+        function appendMessage(text, sender) {
+            const div = document.createElement("div");
+            div.className = `msg ${sender}`;
+            div.textContent = text;
+            messagesDiv.appendChild(div);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        async function sendMessage() {
+            const text = inputField.value.trim();
+            if (!text) return;
+
+            appendMessage(text, "user");
+            inputField.value = "";
+            sendBtn.disabled = true;
+
+            try {
+                const res = await fetch("/chat", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ message: text })
+                });
+                const data = await res.json();
+                appendMessage(data.reply || data.error, "agent");
+            } catch (err) {
+                appendMessage("Network error connecting to server.", "agent");
+            } finally {
+                sendBtn.disabled = false;
+                inputField.focus();
+            }
+        }
+
+        async function resetChat() {
+            await fetch("/reset", { method: "POST" });
+            messagesDiv.innerHTML = '<div class="msg agent">Chat reset. How can I help?</div>';
+        }
+    </script>
+</body>
+</html>
